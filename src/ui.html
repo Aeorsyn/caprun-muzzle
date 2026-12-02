@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>caprun Muzzle — Smart-TV &amp; Home Device Shield</title>
+<style>
+  :root{--bg:#060a14;--card:#0d1526;--line:#1e293b;--txt:#f1f5f9;--muted:#94a3b8;--ok:#10b981;--warn:#f59e0b;--bad:#f43f5e;--acc:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at top,#101d38 0%,#060a14 65%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding:18px}
+  .wrap{max-width:980px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#10b981,#0284c7);display:grid;place-items:center;font-weight:900;color:#02101a;font-size:18px}
+  .pills{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{background:#0f172a;border:1px solid var(--line);color:var(--muted);padding:7px 11px;border-radius:999px;font-size:12px;cursor:pointer;text-decoration:none}
+  .pill:hover{border-color:var(--acc);color:var(--txt)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .stat .num{font-size:26px;font-weight:800}
+  .stat .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+  .banner{background:rgba(14,165,233,.10);border:1px solid rgba(56,189,248,.35);border-radius:14px;padding:12px 15px;margin-bottom:16px;font-size:13px;line-height:1.5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+  .card h2{margin:0 0 12px;font-size:15px;letter-spacing:.03em;text-transform:uppercase;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center}
+  .dev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+  .dev{background:#080e1c;border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:8px}
+  .dev.MUZZLE{border-color:#10b981}
+  .dev.QUARANTINE{border-color:#f43f5e}
+  .dev-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .dev-name{font-weight:700;font-size:15px;cursor:pointer}
+  .dev-sub{font-size:12px;color:var(--muted)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .seg button{background:#0f172a;border:1px solid #1e293b;color:var(--muted);padding:7px 4px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer}
+  .seg button.on-OPEN{background:#1e293b;color:#fff;border-color:#64748b}
+  .seg button.on-MUZZLE{background:#064e3b;color:#6ee7b7;border-color:#10b981}
+  .seg button.on-QUARANTINE{background:#4c0519;color:#fda4af;border-color:#f43f5e}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid #131f36;font-size:13px;flex-wrap:wrap}
+  .badge{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+  .b-MUZZLED{background:rgba(16,185,129,.18);color:#6ee7b7}
+  .b-QUARANTINED{background:rgba(244,63,94,.2);color:#fda4af}
+  .b-ALLOW{background:rgba(56,189,248,.15);color:#7dd3fc}
+  .b-NIGHT{background:rgba(245,158,11,.2);color:#fde68a}
+  .inrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  input{background:#050a14;border:1px solid #334155;color:#fff;padding:8px 11px;border-radius:9px;font-size:13px;flex:1;min-width:180px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <div class="logo">M</div>
+      <div>
+        <div style="font-weight:800;font-size:17px">caprun Muzzle</div>
+        <div style="font-size:12px;color:var(--muted)">Smart-TV &amp; Home Device Telemetry Shield</div>
+      </div>
+    </div>
+    <div class="pills">
+      <button class="pill" onclick="scanLan()">Rescan Wi-Fi</button>
+      <button class="pill" onclick="runDrill()" style="border-color:#f59e0b;color:#fde68a">Simulate 3 AM TV Snoop</button>
+      <button class="pill" onclick="switchHttps()" id="httpsBtn">HTTPS :8445</button>
+      <a class="pill" href="/api/https/ca.crt" download="caprun-muzzle-ca.crt">CA.crt</a>
+    </div>
+  </div>
+
+  <div class="banner" id="dnsBanner">
+    <div>Loading DNS sinkhole address...</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num" style="color:#10b981" id="stBlocked">0</div><div class="lbl">Trackers Muzzled</div></div>
+    <div class="stat"><div class="num" style="color:#38bdf8" id="stDevs">0</div><div class="lbl">Home Devices Mapped</div></div>
+    <div class="stat"><div class="num" style="color:#fbbf24" id="stSnoop">0</div><div class="lbl">3 AM / Beacon Alerts</div></div>
+    <div class="stat"><div class="num" style="color:#cbd5e1" id="stRules">0</div><div class="lbl">TV &amp; IoT Tracker Rules</div></div>
+  </div>
+
+  <div class="card" id="snooperCard" style="display:none;border-color:#f59e0b">
+    <h2 style="color:#fde68a"><span>3 AM Snooping &amp; Beaconing Alerts</span></h2>
+    <div id="snooperList"></div>
+  </div>
+
+  <div class="card">
+    <h2><span>Home Devices</span><span style="font-size:11px;font-weight:400;color:var(--muted);text-transform:none">Click a device name to rename • Streaming apps stay working in MUZZLE mode</span></h2>
+    <div class="dev-grid" id="devGrid">Scanning your network...</div>
+  </div>
+
+  <div class="card">
+    <h2><span>Live Plain-English Activity</span><span style="font-size:11px;font-weight:400;color:var(--muted);text-transform:none">Auto-refreshes every 4s</span></h2>
+    <div id="evList" style="color:var(--muted);font-size:13px">Waiting for DNS queries from your TV or home devices...</div>
+  </div>
+
+  <div class="card">
+    <h2><span>Custom Blocked Domains</span></h2>
+    <div class="inrow">
+      <input id="customDom" placeholder="Add any domain to muzzle (e.g. ads.smarttv.com)" onkeydown="if(event.key==='Enter')addBlock()">
+      <button class="pill" style="border-color:#f43f5e;color:#fda4af" onclick="addBlock()">Add to Muzzle</button>
+    </div>
+    <div id="customList" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"></div>
+  </div>
+</div>
+
+<script>
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+async function refresh(){
+  try{
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    if(!d.ok) return;
+
+    document.getElementById('stBlocked').textContent = d.total_blocked;
+    document.getElementById('stDevs').textContent = d.device_count;
+    document.getElementById('stSnoop').textContent = (d.snoopers||[]).length;
+    document.getElementById('stRules').textContent = d.rule_count;
+
+    const portNote = d.dns_port === 53
+      ? `Point your Smart TV or router DNS to <b style="color:#6ee7b7">${esc(d.lan_ip)}</b> (Standard Port 53 active).`
+      : `DNS Sinkhole running on <b style="color:#38bdf8">${esc(d.lan_ip)}:${d.dns_port}</b> (non-root test mode). Run with <code>--dns-port 53</code> to point Smart TVs directly at <b>${esc(d.lan_ip)}</b>.`;
+    document.getElementById('dnsBanner').innerHTML = `<div><b>How to Muzzle Your TV:</b> ${portNote}</div>`;
+    if(location.protocol === 'https:') document.getElementById('httpsBtn').textContent = 'HTTPS Locked';
+
+    // Snoopers
+    const sc = document.getElementById('snooperCard');
+    const sl = document.getElementById('snooperList');
+    if(d.snoopers && d.snoopers.length){
+      sc.style.display = 'block';
+      sl.innerHTML = d.snoopers.map(s =>
+        `<div class="row">
+          <div><b style="color:#fde68a">${esc(s.device_name)}</b> tried to reach <b>${esc(s.domain)}</b>
+            <div style="font-size:12px;color:var(--muted)">${esc(s.plain_english)} • ${s.hits} hits (${s.night_hits} during 12AM–5AM)</div>
+          </div>
+          <button class="pill" style="border-color:#10b981;color:#6ee7b7" onclick="setMode('${esc(s.device_ip)}','MUZZLE')">Muzzle Device</button>
+        </div>`
+      ).join('');
+    } else {
+      sc.style.display = 'none';
+    }
+
+    // Devices
+    const dg = document.getElementById('devGrid');
+    if(d.devices && d.devices.length){
+      dg.innerHTML = d.devices.map(dev => `
+        <div class="dev ${dev.mode}">
+          <div class="dev-head">
+            <div>
+              <div class="dev-name" onclick="renameDev('${esc(dev.ip)}','${esc(dev.name)}')" title="Click to rename">${esc(dev.name)}</div>
+              <div class="dev-sub">${esc(dev.vendor)} • ${esc(dev.ip)} • ${esc(dev.mac)}</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#cbd5e1">
+            Muzzled: <b style="color:#10b981">${dev.blocked_count}</b> • Allowed: <b>${dev.allowed_count}</b> ${dev.night_hits ? `• <span style="color:#fbbf24">3AM: ${dev.night_hits}</span>` : ''}
+          </div>
+          <div class="seg">
+            <button class="${dev.mode==='OPEN'?'on-OPEN':''}" onclick="setMode('${esc(dev.ip)}','OPEN')">Open</button>
+            <button class="${dev.mode==='MUZZLE'?'on-MUZZLE':''}" onclick="setMode('${esc(dev.ip)}','MUZZLE')">Muzzle TV</button>
+            <button class="${dev.mode==='QUARANTINE'?'on-QUARANTINE':''}" onclick="setMode('${esc(dev.ip)}','QUARANTINE')">Quarantine</button>
+          </div>
+        </div>
+      `).join('');
+    } else {
+      dg.innerHTML = '<div style="color:var(--muted)">No LAN devices seen yet. Click Rescan Wi-Fi or Simulate 3 AM TV Snoop.</div>';
+    }
+
+    // Events
+    const el = document.getElementById('evList');
+    if(d.events && d.events.length){
+      el.innerHTML = d.events.slice(0, 45).map(e => `
+        <div class="row">
+          <div>
+            <span class="badge b-${e.action}">${e.action}</span>
+            ${e.is_night ? '<span class="badge b-NIGHT">3 AM</span>' : ''}
+            <b style="margin-left:4px">${esc(e.device_name)}</b> → <span style="color:#7dd3fc">${esc(e.domain)}</span>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(e.plain_english)}</div>
+          </div>
+          <span style="font-size:11px;color:var(--muted)">${new Date(e.ts*1000).toLocaleTimeString()}</span>
+        </div>
+      `).join('');
+    }
+
+    // Custom blocks
+    const cl = document.getElementById('customList');
+    cl.innerHTML = (d.custom_blocks || []).map(c =>
+      `<span class="pill" onclick="delBlock('${esc(c)}')" title="Click to remove">${esc(c)} ×</span>`
+    ).join('') || '<span style="font-size:12px;color:var(--muted)">No custom domains added yet (35+ Smart-TV &amp; ACR trackers are already built in).</span>';
+  }catch(e){}
+}
+
+async function setMode(ip, mode){
+  await fetch('/api/device/mode', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ ip, mode })
+  });
+  refresh();
+}
+
+async function renameDev(ip, cur){
+  const name = prompt('Give this device a friendly name (e.g. Living Room 75" TV):', cur);
+  if(!name || !name.trim()) return;
+  await fetch('/api/device/rename', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ ip, name: name.trim() })
+  });
+  refresh();
+}
+
+async function scanLan(){
+  await fetch('/api/scan', { method:'POST' });
+  refresh();
+}
+
+async function addBlock(){
+  const domain = (document.getElementById('customDom').value || '').trim();
+  if(!domain) return;
+  const r = await fetch('/api/block/add', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ domain })
+  });
+  const d = await r.json();
+  if(!d.ok) alert(d.error || 'Invalid domain');
+  else document.getElementById('customDom').value = '';
+  refresh();
+}
+
+async function delBlock(domain){
+  await fetch('/api/block/remove', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ domain })
+  });
+  refresh();
+}
+
+async function runDrill(){
+  await fetch('/api/simulate', { method:'POST' });
+  refresh();
+}
+
+function switchHttps(){
+  if(location.protocol === 'https:') return;
+  location.href = 'https://' + location.hostname + ':8445' + location.pathname;
+}
+
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>
